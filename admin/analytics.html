@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+  <title>Admin Analytics</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+ <style>
+
+body{
+
+font-family:'Poppins',sans-serif;
+
+margin:0;
+
+/* SAME gradient as dashboard */
+
+background:
+linear-gradient(
+135deg,
+#1e3c72 0%,
+#2a5298 40%,
+#5f2c82 100%
+);
+
+min-height:100vh;
+
+}
+
+
+/* container */
+
+.container{
+
+max-width:1100px;
+
+margin:auto;
+
+padding:40px 30px;
+
+}
+
+
+/* back button */
+
+.nav-btn{
+
+background:rgba(255,255,255,0.15);
+
+border:1px solid rgba(255,255,255,0.4);
+
+color:white;
+
+padding:8px 18px;
+
+border-radius:10px;
+
+cursor:pointer;
+
+margin-bottom:25px;
+
+font-size:14px;
+
+}
+
+
+.nav-btn:hover{
+
+background:white;
+
+color:#1e2a47;
+
+}
+
+
+/* stats */
+
+.stats{
+
+display:grid;
+
+grid-template-columns:
+
+repeat(auto-fit,minmax(220px,1fr));
+
+gap:22px;
+
+margin-bottom:30px;
+
+}
+
+
+.stat{
+
+background:rgba(255,255,255,0.08);
+
+backdrop-filter:blur(18px);
+
+padding:30px 20px;
+
+border-radius:18px;
+
+text-align:center;
+
+color:white;
+
+box-shadow:
+
+0 8px 40px rgba(0,0,0,0.35);
+
+}
+
+
+.stat h3{
+
+font-size:34px;
+
+margin-top:10px;
+
+}
+
+
+/* cards */
+
+.card{
+
+background:rgba(255,255,255,0.08);
+
+backdrop-filter:blur(18px);
+
+padding:28px;
+
+border-radius:20px;
+
+margin-bottom:30px;
+
+color:white;
+
+box-shadow:
+
+0 10px 40px rgba(0,0,0,0.35);
+
+}
+
+
+/* headings */
+
+h2,h3{
+
+color:white;
+
+margin-bottom:18px;
+
+font-weight:600;
+
+}
+
+
+/* filters */
+
+.filters{
+
+margin-bottom:20px;
+
+}
+
+
+select{
+
+padding:9px 14px;
+
+border-radius:10px;
+
+border:none;
+
+margin-right:12px;
+
+font-family:Poppins;
+
+}
+
+
+button{
+
+padding:9px 18px;
+
+border:none;
+
+border-radius:10px;
+
+background:#4caf50;
+
+color:white;
+
+font-weight:500;
+
+cursor:pointer;
+
+}
+
+
+button:hover{
+
+background:#43a047;
+
+}
+
+
+/* lists */
+
+ul{
+
+list-style:none;
+
+padding:0;
+
+margin:0;
+
+}
+
+
+li{
+
+padding:14px 0;
+
+border-bottom:
+
+1px solid rgba(255,255,255,0.15);
+
+line-height:1.5;
+
+}
+
+
+/* class diagnostics */
+
+.classRow{
+
+display:flex;
+
+justify-content:space-between;
+
+padding:14px 0;
+
+border-bottom:
+
+1px solid rgba(255,255,255,0.15);
+
+}
+
+
+/* charts */
+
+canvas{
+
+background:rgba(255,255,255,0.05);
+
+border-radius:14px;
+
+padding:15px;
+
+}
+
+
+/* responsive */
+
+@media(max-width:750px){
+
+.classRow{
+
+flex-direction:column;
+
+gap:8px;
+
+}
+
+}
+
+</style>
+
+</head>
+
+
+
+<body>
+
+  <div class="container">
+
+    <button class="nav-btn" onclick="location.href='dashboard.html'">
+
+      ← Back
+
+    </button>
+
+
+    <h2 style="color:white">
+
+      Admin Analytics
+
+    </h2>
+
+
+
+    <div class="stats">
+
+      <div class="stat">
+
+        Users
+
+        <h3 id="totalUsers"></h3>
+
+      </div>
+
+
+      <div class="stat">
+
+        Students
+
+        <h3 id="totalStudents"></h3>
+
+      </div>
+
+
+      <div class="stat">
+
+        Lecturers
+
+        <h3 id="totalLecturers"></h3>
+
+      </div>
+
+
+      <div class="stat">
+
+        Courses
+
+        <h3 id="totalCourses"></h3>
+
+      </div>
+
+    </div>
+
+
+
+    
+
+      <div class="filters">
+
+
+        <select id="branchFilter">
+
+          <option value="">All Branch</option>
+
+          <option>CSE</option>
+
+          <option>IT</option>
+
+        </select>
+
+
+
+        <select id="yearFilter">
+
+          <option value="">All Academic Year</option>
+
+          <option>2025-2026</option>
+
+          <option>2024-2025</option>
+
+        </select>
+
+
+
+        <button onclick="applyFilters()">
+
+          Apply
+
+        </button>
+
+      </div>
+
+    <div class="card">
+      <h3>Course Wise Attendance Analysis</h3>
+
+
+      <canvas id="chart"></canvas>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <h3>Defaulters</h3>
+
+      <ul id="defaulters"></ul>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <h3>Top Students</h3>
+
+      <ul id="toppers"></ul>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <h3>Class Diagnostics</h3>
+
+      <div id="classes"></div>
+
+    </div>
+
+
+
+    <div class="card">
+
+      <h3>Lecturer Performance</h3>
+
+      <canvas id="lecturerChart"></canvas>
+
+    </div>
+
+
+
+  </div>
+
+
+
+  <script type="module">
+
+    import { auth } from "../js/firebase.js";
+
+    import {
+
+      onAuthStateChanged
+
+    }
+
+      from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+
+
+    const BASE_URL = "https://attendance-backend-qj36.onrender.com";
+
+    let token = "";
+
+
+    /* AUTH */
+
+    onAuthStateChanged(auth, async (user) => {
+
+      if (!user) {
+
+        location.href = "../login/login.html";
+
+        return;
+
+      }
+
+      token = await user.getIdToken();
+
+      loadData();
+
+    });
+
+
+    /* LOAD DATA */
+
+    async function loadData() {
+
+      try {
+
+        const branch =
+          document.getElementById("branchFilter").value;
+
+        const year =
+          document.getElementById("yearFilter").value;
+
+
+        const res =
+          await fetch(
+            `${BASE_URL}/admin/analytics?branch=${branch}&academicYear=${year}`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`
+              }
+            }
+          );
+
+
+        const data = await res.json();
+
+        render(data);
+
+      }
+
+      catch (err) {
+
+        console.error(err);
+
+      }
+
+    }
+
+
+    /* FILTER */
+
+    window.applyFilters = function () {
+
+      loadData();
+
+    };
+
+
+    /* COLOR FUNCTION */
+
+    function getColor(v) {
+
+      if (v >= 75) return "#4caf50";
+
+      if (v >= 50) return "#ff9800";
+
+      return "#e53935";
+
+    }
+
+
+    /* RENDER */
+
+    function render(data) {
+
+
+      totalUsers.innerText = data.totalUsers || 0;
+
+      totalStudents.innerText = data.totalStudents || 0;
+
+      totalLecturers.innerText = data.totalLecturers || 0;
+
+      totalCourses.innerText = data.totalCourses || 0;
+
+
+
+      /* COURSE GRAPH */
+
+      const labels = data.classes.map(c => c.course);
+
+      const values = data.classes.map(c => c.avg);
+
+      const colors = values.map(v => getColor(v));
+
+
+      if (window.chart && typeof window.chart.destroy === "function") {
+
+        window.chart.destroy();
+
+      }
+
+
+      window.chart = new Chart(
+
+        document.getElementById("chart"),
+
+        {
+
+          type: "bar",
+
+          data: {
+
+            labels,
+
+            datasets: [{
+
+              data: values,
+
+              backgroundColor: colors,
+
+              borderRadius: 8
+
+            }]
+
+          },
+
+          options: {
+
+            plugins: {
+
+              legend: { display: false },
+
+              tooltip: {
+
+                callbacks: {
+
+                  label: (ctx) => {
+
+                    const c = data.classes[ctx.dataIndex];
+
+                    return [
+
+                      `Course: ${c.course}`,
+
+                      `Branch: ${c.branch}`,
+
+                      `Year: ${c.year}`,
+
+                      `Sem: ${c.semester}`,
+
+                      `AY: ${c.academicYear}`,
+
+                      `Lecturer: ${c.lecturerName}`,
+
+                      `Avg: ${c.avg}%`
+
+                    ];
+
+                  }
+
+                }
+
+              }
+
+            },
+
+            scales: {
+
+              x: {
+
+                ticks: { color: "#ffffff" }
+
+              },
+
+              y: {
+
+                beginAtZero: true,
+
+                max: 100,
+
+                ticks: { color: "#ffffff" }
+
+              }
+
+            }
+
+          }
+
+        }
+
+      );
+
+
+
+      /* DEFAULTERS */
+
+      defaulters.innerHTML =
+        data.defaulters.map(s => `
+
+<li>
+
+${s.name} (${s.percent}%)
+
+<br>
+
+${s.course}
+${s.branch}
+
+Y${s.year}
+S${s.semester}
+
+(${s.academicYear})
+
+<br>
+
+Lecturer: ${s.lecturerName}
+
+</li>
+
+`).join("");
+
+
+
+      /* TOPPERS */
+
+      toppers.innerHTML =
+        data.toppers.map(s => `
+
+<li>
+
+${s.name} (${s.percent}%)
+
+<br>
+
+${s.course}
+${s.branch}
+
+Y${s.year}
+S${s.semester}
+
+(${s.academicYear})
+
+<br>
+
+Lecturer: ${s.lecturerName}
+
+</li>
+
+`).join("");
+
+
+
+      /* CLASS DIAGNOSTICS */
+
+      classes.innerHTML =
+        data.classes.map(c => `
+
+<div class="classRow">
+
+<div>
+
+<b>${c.course}</b>
+
+<br>
+
+${c.branch}
+| Year ${c.year}
+| Sem ${c.semester}
+
+<br>
+
+${c.academicYear}
+
+</div>
+
+
+<div>
+
+Lecturer:
+${c.lecturerName}
+
+<br>
+
+<b>
+${c.avg.toFixed(1)}%
+</b>
+
+</div>
+
+</div>
+
+`).join("");
+
+
+
+      /* LECTURER GRAPH */
+
+      const lecLabels =
+        data.lecturerPerformance.map(l => l.lecturerName);
+
+      const lecValues =
+        data.lecturerPerformance.map(l => l.avgAttendance);
+
+      const lecColors =
+        lecValues.map(v => getColor(v));
+
+
+      if (window.lecturerChart && typeof window.lecturerChart.destroy === "function") {
+
+        window.lecturerChart.destroy();
+
+      }
+
+
+      window.lecturerChart =
+        new Chart(
+
+          document.getElementById("lecturerChart"),
+
+          {
+
+            type: "bar",
+
+            data: {
+
+              labels: lecLabels,
+
+              datasets: [{
+
+                data: lecValues,
+
+                backgroundColor: lecColors,
+
+                borderRadius: 8
+
+              }]
+
+            },
+
+            options: {
+
+              plugins: {
+
+                legend: { display: false }
+
+              },
+
+              scales: {
+
+                x: {
+
+                  ticks: { color: "#ffffff" }
+
+                },
+
+                y: {
+
+                  beginAtZero: true,
+
+                  max: 100,
+
+                  ticks: { color: "#ffffff" }
+
+                }
+
+              }
+
+            }
+
+          }
+
+        );
+
+    }
+
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Student - Attendance Analytics</title>
+  <link rel="stylesheet" href="../css/style.css">
+
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+
+/* SAME BACKGROUND AS ADMIN ANALYTICS */
+
+body{
+font-family:'Poppins',sans-serif;
+margin:0;
+
+background:
+linear-gradient(
+135deg,
+#1e3c72 0%,
+#2a5298 40%,
+#5f2c82 100%
+);
+
+min-height:100vh;
+}
+
+
+
+/* container */
+
+.analytics-container{
+
+max-width:1100px;
+
+margin:auto;
+
+padding:40px 30px;
+
+position:relative;
+
+z-index:1;
+
+}
+
+
+
+/* heading */
+
+h1{
+
+color:white;
+
+margin-bottom:20px;
+
+font-weight:600;
+
+}
+
+
+
+/* back button */
+
+.nav-btn{
+
+background:rgba(255,255,255,0.15);
+
+border:1px solid rgba(255,255,255,0.4);
+
+color:white;
+
+padding:8px 18px;
+
+border-radius:10px;
+
+cursor:pointer;
+
+margin-bottom:25px;
+
+font-size:14px;
+
+}
+
+.nav-btn:hover{
+
+background:white;
+
+color:#1e2a47;
+
+}
+
+
+
+/* stats */
+
+.stats-grid{
+
+display:grid;
+
+grid-template-columns:
+
+repeat(auto-fit,minmax(220px,1fr));
+
+gap:22px;
+
+margin-bottom:30px;
+
+}
+
+
+
+.stat-card{
+
+background:rgba(255,255,255,0.08);
+
+backdrop-filter:blur(18px);
+
+padding:30px 20px;
+
+border-radius:18px;
+
+text-align:center;
+
+color:white;
+
+box-shadow:
+
+0 8px 40px rgba(0,0,0,0.35);
+
+}
+
+
+
+.stat-card h3{
+
+font-size:14px;
+
+color:#ddd;
+
+}
+
+
+
+.stat-card p{
+
+font-size:34px;
+
+font-weight:bold;
+
+margin-top:10px;
+
+}
+
+
+
+/* chart section */
+
+.chart-section{
+
+background:rgba(255,255,255,0.08);
+
+backdrop-filter:blur(18px);
+
+padding:28px;
+
+border-radius:20px;
+
+margin-bottom:30px;
+
+color:white;
+
+box-shadow:
+
+0 10px 40px rgba(0,0,0,0.35);
+
+}
+
+
+
+.chart-container{
+
+height:300px;
+
+}
+
+
+
+/* course list */
+
+.courses-section{
+
+background:rgba(255,255,255,0.08);
+
+backdrop-filter:blur(18px);
+
+padding:28px;
+
+border-radius:20px;
+
+color:white;
+
+box-shadow:
+
+0 10px 40px rgba(0,0,0,0.35);
+
+}
+
+
+
+.course-list{
+
+list-style:none;
+
+padding:0;
+
+margin:0;
+
+}
+
+
+
+.course-list li{
+
+display:flex;
+
+justify-content:space-between;
+
+padding:14px 0;
+
+border-bottom:
+
+1px solid rgba(255,255,255,0.15);
+
+}
+
+
+
+/* attendance color pill */
+
+.attendance-pill{
+
+padding:6px 14px;
+
+border-radius:20px;
+
+font-size:12px;
+
+font-weight:bold;
+
+color:white;
+
+background:#4caf50;
+
+}
+
+
+
+.attendance-pill.danger{
+
+background:#e53935;
+
+}
+
+
+
+/* chart canvas */
+
+canvas{
+
+background:rgba(255,255,255,0.05);
+
+border-radius:14px;
+
+padding:15px;
+
+}
+
+</style>
+  
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+
+  <body>
+
+    <!-- BACKGROUND EFFECT -->
+    <div class="bg-circle one"></div>
+    <div class="bg-circle two"></div>
+    <div class="bg-circle three"></div>
+
+    <div class="analytics-container">
+
+      <button class="nav-btn" onclick="location.href='student_dashboard.html'">
+        ← Back to Dashboard
+      </button>
+
+      <h1>📊 Attendance Analytics</h1>
+
+      <!-- STATS -->
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <h3>Overall Attendance</h3>
+          <p id="overallAttendance">-</p>
+        </div>
+
+        <div class="stat-card">
+          <h3>Total Courses</h3>
+          <p id="totalCourses">-</p>
+        </div>
+
+        <div class="stat-card">
+          <h3>Total Sessions</h3>
+          <p id="totalSessions">-</p>
+        </div>
+
+      </div>
+
+      <!-- CHART -->
+      <div class="chart-section">
+        <h3>Course-wise Attendance</h3>
+        <div class="chart-container">
+          <canvas id="attendanceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- COURSE LIST -->
+      <div class="courses-section">
+        <h3>Courses</h3>
+        <ul class="course-list" id="coursesList">
+          <li>Loading...</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- =========================
+     SCRIPT (UNCHANGED)
+========================= -->
+    <script type="module">
+
+      import { auth } from "../js/firebase.js";
+      import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "login.html";
+          return;
+        }
+
+        const token = await user.getIdToken(true);
+        fetchStudentAnalytics(token, user.uid);
+      });
+
+      async function fetchStudentAnalytics(token, uid) {
+        try {
+          const url = "https://attendance-backend-qj36.onrender.com";
+
+          const res = await fetch(`${url}/student/analytics/${uid}`, {
+            headers: { "Authorization": `Bearer ${token}` }
+          });
+
+          if (!res.ok) throw new Error("Failed to load analytics");
+
+          const data = await res.json();
+
+          renderStudentStats(data);
+
+        } catch (err) {
+          console.error(err);
+          document.getElementById("coursesList").innerHTML =
+            `<li style='color:red;'>Error loading analytics</li>`;
+        }
+      }
+
+      function renderStudentStats(data) {
+
+        document.getElementById("overallAttendance").innerText =
+          data.overallAttendance !== undefined
+            ? `${data.overallAttendance.toFixed(1)}%`
+            : "-";
+
+        document.getElementById("totalCourses").innerText =
+          data.courses ? data.courses.length : "-";
+
+        document.getElementById("totalSessions").innerText =
+          data.totalSessions !== undefined ? data.totalSessions : "-";
+
+        const courseNames = (data.courses || []).map(c => c.name);
+        const courseAttendance = (data.courses || []).map(c => c.attendance || 0);
+
+        renderChart(courseNames, courseAttendance);
+
+        const list = document.getElementById("coursesList");
+
+        list.innerHTML = data.courses.map(course => `
+    <li>
+      <span>${course.name}</span>
+      <span class="attendance-pill ${course.attendance < 75 ? 'danger' : ''}">
+        ${course.attendance.toFixed(1)}%
+      </span>
+    </li>
+  `).join("");
+      }
+
+      let chartInstance = null;
+
+      function renderChart(labels, dataPoints) {
+
+        const ctx = document.getElementById('attendanceChart').getContext('2d');
+
+        if (chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'Attendance (%)',
+              data: dataPoints,
+              backgroundColor: dataPoints.map(v => v >= 75 ? '#4caf50' : '#e53935')
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#ffffff"   // legend text
+                }
+              }
+            },
+
+            scales: {
+              x: {
+                ticks: {
+                  color: "#ffffff"   // 🔥 SUBJECT NAMES
+                }
+              },
+              y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                  color: "#ffffff",  // 🔥 0–100 NUMBERS
+                  stepSize: 10
+                }
+              }
+            }
+          }
+        });
+      }
+
+    </script>
+
+  </body>
+
+</html>

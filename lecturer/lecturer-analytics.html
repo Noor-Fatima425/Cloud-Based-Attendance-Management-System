@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Lecturer Analytics</title>
+
+<link rel="stylesheet" href="../css/style.css">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+font-family:'Poppins',sans-serif;
+margin:0;
+background:linear-gradient(135deg,#1e3c72,#5f2c82);
+min-height:100vh;
+}
+
+.analytics-container{
+max-width:1100px;
+margin:auto;
+padding:40px 30px;
+}
+
+h1{
+color:white;
+}
+
+.nav-btn{
+background:rgba(255,255,255,0.15);
+border:1px solid rgba(255,255,255,0.4);
+color:white;
+padding:8px 18px;
+border-radius:10px;
+cursor:pointer;
+margin-bottom:20px;
+}
+
+.stats-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:20px;
+margin-bottom:30px;
+}
+
+.stat-card{
+background:rgba(255,255,255,0.08);
+padding:25px;
+border-radius:18px;
+text-align:center;
+color:white;
+}
+
+.chart-section,.courses-section{
+background:rgba(255,255,255,0.08);
+padding:25px;
+border-radius:18px;
+margin-bottom:25px;
+color:white;
+}
+
+.chart-container{
+height:320px;
+}
+
+.course-list{
+list-style:none;
+padding:0;
+}
+
+.course-list li{
+display:flex;
+justify-content:space-between;
+padding:12px 0;
+border-bottom:1px solid rgba(255,255,255,0.15);
+}
+
+.class-meta{
+font-size:13px;
+color:#ddd;
+}
+
+.attendance-pill{
+padding:5px 12px;
+border-radius:20px;
+font-size:12px;
+background:#4caf50;
+color:white;
+}
+
+.danger{
+background:#e53935;
+}
+
+select{
+padding:6px;
+border-radius:6px;
+margin-right:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="analytics-container">
+
+<button class="nav-btn"
+onclick="location.href='lecturer_dashboard.html'">
+
+← Back
+
+</button>
+
+<h1>Lecturer Analytics</h1>
+
+
+<!-- stats -->
+
+<div class="stats-grid">
+
+<div class="stat-card">
+
+<h3>Total Classes</h3>
+
+<p id="totalClassesTaught">0</p>
+
+</div>
+
+
+<div class="stat-card">
+
+<h3>Total Students</h3>
+
+<p id="totalStudentsAcrossClasses">0</p>
+
+</div>
+
+
+<div class="stat-card">
+
+<h3>Average Attendance</h3>
+
+<p id="overallAverageAttendance">0%</p>
+
+</div>
+
+</div>
+
+
+
+<!-- filters -->
+
+<div class="chart-section">
+
+<h3>Filters</h3>
+
+
+<select id="branchFilter">
+
+<option value="">All Branches</option>
+
+<option value="CSE">CSE</option>
+<option value="CSM">CSM</option>
+<option value="CSD">CSD</option>
+<option value="CSC">CSC</option>
+<option value="ECE">ECE</option>
+<option value="EEE">EEE</option>
+<option value="IT">IT</option>
+<option value="MECH">MECH</option>
+<option value="CIVIL">CIVIL</option>
+
+</select>
+
+
+
+<select id="yearFilter">
+
+<option value="">All Years</option>
+
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4">4</option>
+
+</select>
+
+
+
+<select id="academicYearFilter">
+
+<option value="">All Academic Years</option>
+
+<option value="2026-2027">2026-2027</option>
+<option value="2025-2026">2025-2026</option>
+<option value="2024-2025">2024-2025</option>
+<option value="2023-2024">2023-2024</option>
+
+</select>
+
+
+
+<button id="filterBtn" class="nav-btn">
+
+Apply
+
+</button>
+
+</div>
+
+
+
+<!-- chart -->
+
+<div class="chart-section">
+
+<h3>Average Attendance Per Class</h3>
+
+<div class="chart-container">
+
+<canvas id="attendanceChart"></canvas>
+
+</div>
+
+</div>
+
+
+
+<!-- classes -->
+
+<div class="courses-section">
+
+<h3>My Classes</h3>
+
+<ul id="classesList" class="course-list">
+
+<li>Loading...</li>
+
+</ul>
+
+</div>
+
+</div>
+
+
+
+<script type="module">
+
+import { auth } from "../js/firebase.js";
+
+import { onAuthStateChanged }
+
+from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+
+import { protectPage }
+
+from "../js/auth-guard.js";
+
+
+protectPage("lecturer");
+
+
+let fullClassData=[];
+
+let chartInstance=null;
+
+
+
+const branchFilter=document.getElementById("branchFilter");
+
+const yearFilter=document.getElementById("yearFilter");
+
+const academicYearFilter=document.getElementById("academicYearFilter");
+
+
+document
+
+.getElementById("filterBtn")
+
+.addEventListener("click",applyFilters);
+
+
+
+onAuthStateChanged(auth,async(user)=>{
+
+if(!user){
+
+location.href="login.html";
+
+return;
+
+}
+
+
+const token=await user.getIdToken();
+
+
+fetchAnalytics(token,user.uid);
+
+});
+
+
+
+async function fetchAnalytics(token,uid){
+
+const url="https://attendance-backend-qj36.onrender.com";
+
+
+const res=await fetch(
+
+`${url}/lecturer/analytics/${uid}`,
+
+{
+
+headers:{
+
+Authorization:`Bearer ${token}`
+
+}
+
+}
+
+);
+
+
+const data=await res.json();
+
+
+fullClassData=data.classes || [];
+
+
+applyFilters();
+
+
+document.getElementById("totalClassesTaught").innerText=
+
+data.totalClassesTaught;
+
+
+document.getElementById("totalStudentsAcrossClasses").innerText=
+
+data.totalStudentsAcrossClasses;
+
+
+document.getElementById("overallAverageAttendance").innerText=
+
+data.overallAverageAttendance.toFixed(1)+"%";
+
+}
+
+
+
+function applyFilters(){
+
+
+let filtered=[...fullClassData];
+
+
+if(branchFilter.value)
+
+filtered=filtered.filter(
+
+c=>c.branch==branchFilter.value
+
+);
+
+
+if(yearFilter.value)
+
+filtered=filtered.filter(
+
+c=>c.year==yearFilter.value
+
+);
+
+
+if(academicYearFilter.value)
+
+filtered=filtered.filter(
+
+c=>c.academicYear==academicYearFilter.value
+
+);
+
+
+renderChart(filtered);
+
+renderList(filtered);
+
+}
+
+
+
+function renderList(classes){
+
+
+document.getElementById("classesList").innerHTML=
+
+
+classes.map(c=>`
+
+<li>
+
+
+<div>
+
+
+<b>
+
+${c.courseName}
+
+(${c.courseId || "-"})
+
+</b>
+
+
+<div class="class-meta">
+
+
+${c.branch}
+
+|
+
+Year ${c.year}
+
+|
+
+Sem ${c.semester}
+
+|
+
+${c.academicYear || "-"}
+
+
+</div>
+
+
+</div>
+
+
+<span class="attendance-pill
+
+${c.averageAttendance<75?"danger":""}">
+
+
+${(c.averageAttendance||0).toFixed(1)}%
+
+
+</span>
+
+
+</li>
+
+`).join("");
+
+}
+
+
+
+function renderChart(classes){
+
+
+const ctx=document.getElementById("attendanceChart");
+
+
+if(chartInstance)
+
+chartInstance.destroy();
+
+
+chartInstance=new Chart(ctx,{
+
+
+type:"bar",
+
+
+data:{
+
+
+labels:
+
+classes.map(c=>c.courseName),
+
+
+datasets:[{
+
+
+label:"Attendance %",
+
+
+data:
+
+classes.map(c=>c.averageAttendance),
+
+
+backgroundColor:
+
+classes.map(c=>
+
+c.averageAttendance>=75
+
+?"#4caf50"
+
+:c.averageAttendance>=50
+
+?"orange"
+
+:"red"
+
+)
+
+}]
+
+
+},
+
+
+options:{
+
+
+plugins:{
+
+
+legend:{
+
+labels:{color:"white"}
+
+},
+
+
+tooltip:{
+
+
+callbacks:{
+
+
+label:(ctx)=>{
+
+
+const c=
+
+classes[ctx.dataIndex];
+
+
+return [
+
+
+`Course: ${c.courseName}`,
+
+
+`Code: ${c.courseId||"-"}`,
+
+
+`Branch: ${c.branch}`,
+
+
+`Year: ${c.year}`,
+
+
+`Sem: ${c.semester}`,
+
+
+`Academic: ${c.academicYear||"-"}`,
+
+
+`Attendance: ${c.averageAttendance.toFixed(1)}%`
+
+
+];
+
+}
+
+}
+
+}
+
+},
+
+
+scales:{
+
+
+x:{
+
+ticks:{color:"white"}
+
+},
+
+
+y:{
+
+ticks:{color:"white"},
+
+min:0,
+
+max:100
+
+}
+
+}
+
+}
+
+});
+
+}
+
+</script>
+
+</body>
+
+</html>
